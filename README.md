@@ -67,7 +67,7 @@ If you signed in earlier, `GET /auth/me` returns the CSRF token again.
 
 ## Settings
 
-Every setting is an environment variable, read by `src/relay/core/config.py`. `.env.example` lists them all with their defaults.
+Every setting is an environment variable, read by `src/relay/core/config.py`. `.env.example` explains the ones you are likely to change.
 
 | Variable | Default | Purpose |
 |---|---|---|
