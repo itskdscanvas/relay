@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from relay.core import health
+from relay.core import health, metrics
 from relay.core.config import Settings, get_settings
 from relay.core.db import Database
 from relay.core.logging import configure_logging
@@ -53,11 +53,13 @@ def create_app(
     app.state.settings = settings
     app.state.database = database
     app.state.redis = redis
+    app.state.metrics = metrics.Metrics()
     app.state.limiter = RateLimiter(redis)
     app.state.passwords = passwords or PasswordHasher()
 
     install_error_handlers(app, render_error)
     app.include_router(health.router)
+    app.include_router(metrics.router)
     app.include_router(identity_router)
     app.include_router(web_router)
     app.mount("/static", static_files, name="static")
@@ -67,5 +69,9 @@ def create_app(
     app.add_middleware(
         SecurityHeadersMiddleware, https_only=settings.is_production, docs_path=docs_path
     )
-    app.add_middleware(RequestContextMiddleware, on_unexpected_error=app.state.on_unexpected_error)
+    app.add_middleware(
+        RequestContextMiddleware,
+        on_unexpected_error=app.state.on_unexpected_error,
+        metrics=app.state.metrics,
+    )
     return app
