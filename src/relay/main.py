@@ -66,14 +66,14 @@ def create_app(
     app.include_router(web_router)
     app.mount("/static", static_files, name="static")
 
-    # The last one added runs first.
+    # The last one added runs first, so even an unexpected error gets the security headers.
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
-    app.add_middleware(
-        SecurityHeadersMiddleware, https_only=settings.is_production, docs_path=docs_path
-    )
     app.add_middleware(
         RequestContextMiddleware,
         on_unexpected_error=app.state.on_unexpected_error,
         metrics=app.state.metrics,
+    )
+    app.add_middleware(
+        SecurityHeadersMiddleware, https_only=settings.is_production, docs_path=docs_path
     )
     return app

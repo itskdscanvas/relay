@@ -70,6 +70,8 @@ async def test_unexpected_errors_carry_the_request_id_and_hide_the_cause(
     assert response.headers["content-type"] == "application/problem+json"
     assert response.json()["request_id"] == request_id
     assert "secret detail" not in response.text
+    assert "default-src 'none'" in response.headers["content-security-policy"]
+    assert response.headers["cache-control"] == "no-store"
 
     failures = [line for line in read_logs() if line["event"] == "request_failed"]
     assert [line["request_id"] for line in failures] == [request_id]
