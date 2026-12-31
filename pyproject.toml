@@ -74,3 +74,46 @@ name = "core does not know about modules, web or the app wiring"
 type = "forbidden"
 source_modules = ["relay.core"]
 forbidden_modules = ["relay.modules", "relay.web", "relay.main"]
+
+[[tool.importlinter.contracts]]
+name = "identity is only reachable through public.py"
+type = "protected"
+protected_modules = [
+    "relay.modules.identity.service",
+    "relay.modules.identity.repository",
+    "relay.modules.identity.models",
+    "relay.modules.identity.schemas",
+]
+allowed_importers = ["relay.modules.identity"]
+
+[[tool.importlinter.contracts]]
+name = "only main.py mounts module routers"
+type = "protected"
+protected_modules = ["relay.modules.identity.api"]
+allowed_importers = ["relay.main"]
+
+[[tool.importlinter.contracts]]
+name = "services know nothing about HTTP"
+type = "forbidden"
+source_modules = ["relay.modules.identity.service", "relay.modules.identity.repository"]
+forbidden_modules = ["fastapi", "starlette"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "only repositories and models touch the database"
+type = "forbidden"
+source_modules = [
+    "relay.modules.identity.api",
+    "relay.modules.identity.public",
+    "relay.modules.identity.schemas",
+    "relay.modules.identity.service",
+    "relay.web",
+]
+forbidden_modules = ["sqlalchemy", "asyncpg"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "each module depends downwards"
+type = "layers"
+containers = ["relay.modules.identity"]
+layers = ["api", "public", "service", "repository", "models"]
