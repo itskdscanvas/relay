@@ -56,6 +56,7 @@ filterwarnings = ["error"]
 
 [dependency-groups]
 dev = [
+    "asyncpg-stubs>=0.32.0",
     "httpx>=0.29.0",
     "import-linter>=2.18",
     "mypy>=2.5.0",
@@ -72,4 +73,4 @@ include_external_packages = true
 name = "core does not know about modules, web or the app wiring"
 type = "forbidden"
 source_modules = ["relay.core"]
-forbidden_modules = ["relay.modules", "relay.web"]
+forbidden_modules = ["relay.modules", "relay.web", "relay.main"]
