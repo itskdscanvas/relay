@@ -1,16 +1,19 @@
 """Runs against real Postgres and Redis. `make services` starts both."""
 
 import asyncio
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
 
 import asyncpg
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import make_url, text
 
 from relay.core.db import Base, Database
-from tests.conftest import DATABASE_URL
+from tests.conftest import BASE_URL, DATABASE_URL
 
 
 def alembic_config(url: str = DATABASE_URL) -> Config:
@@ -50,3 +53,35 @@ async def clean_state(app: FastAPI) -> None:
             await session.execute(text(f"TRUNCATE {tables} CASCADE"))
             await session.commit()
     await app.state.redis.flushdb()
+
+
+PASSWORD = "correct horse battery"
+
+
+@dataclass
+class Member:
+    """A signed-in user with their own cookie jar."""
+
+    email: str
+    client: AsyncClient
+    csrf: dict[str, str]
+
+
+async def sign_up(client: AsyncClient, email: str) -> Member:
+    response = await client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": PASSWORD, "password_confirmation": PASSWORD},
+    )
+    assert response.status_code == 201, response.text
+    return Member(email, client, {"X-CSRF-Token": response.json()["csrf_token"]})
+
+
+@pytest.fixture
+async def ada(client: AsyncClient) -> Member:
+    return await sign_up(client, "ada@example.com")
+
+
+@pytest.fixture
+async def grace(app: FastAPI) -> AsyncIterator[Member]:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url=BASE_URL) as client:
+        yield await sign_up(client, "grace@example.com")
