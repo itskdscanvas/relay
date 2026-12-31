@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient, Response
 from sqlalchemy import text
 
-from relay.core.config import Settings
+from relay.core.config import Environment, Settings
 from relay.core.db import Database
 from relay.core.security import PasswordHasher
 from tests.integration.conftest import PASSWORD, Member
@@ -92,6 +92,33 @@ class TestRegister:
         assert len(bytes(token_hash)) == 32  # type: ignore[call-overload]
 
 
+@pytest.mark.parametrize(
+    ("path", "body", "field"),
+    [
+        ("login", {"email": "\ud800", "password": PASSWORD}, "email"),
+        ("login", {"email": "ada@example.com", "password": "\ud800"}, "password"),
+        (
+            "register",
+            {
+                "email": "ada@example.com",
+                "password": PASSWORD + "\ud800",
+                "password_confirmation": PASSWORD,
+            },
+            "password",
+        ),
+    ],
+)
+async def test_broken_unicode_is_refused(
+    client: AsyncClient, path: str, body: dict[str, str], field: str
+) -> None:
+    # Sent as raw bytes, because the client's own encoder refuses to produce this.
+    response = await client.post(
+        f"{AUTH}/{path}", content=json.dumps(body), headers={"content-type": "application/json"}
+    )
+    assert response.status_code == 422
+    assert field_errors(response) == [field]
+
+
 class TestLogin:
     async def test_unknown_email_and_wrong_password_look_the_same(
         self, ada: Member, monkeypatch: pytest.MonkeyPatch
@@ -163,6 +190,25 @@ class TestSession:
         assert "session" not in ada.client.cookies
         replay = await ada.client.get(f"{AUTH}/me", headers={"cookie": f"session={token}"})
         assert replay.status_code == 401
+
+
+class TestProductionCookies:
+    @pytest.fixture
+    def settings(self, settings: Settings) -> Settings:
+        return settings.model_copy(update={"environment": Environment.PRODUCTION})
+
+    async def test_are_secure_and_host_bound(self, client: AsyncClient) -> None:
+        client.base_url = "https://relay.example"
+        created = await register(client)
+        cookie = created.headers["set-cookie"]
+        assert cookie.startswith("__Host-session=")
+        assert {"HttpOnly", "Secure", "Path=/", "SameSite=lax"} <= set(cookie.split("; "))
+        assert "Domain" not in cookie
+        assert (await client.get(f"{AUTH}/me")).status_code == 200
+
+        csrf = {"X-CSRF-Token": created.json()["csrf_token"]}
+        assert (await client.post(f"{AUTH}/logout", headers=csrf)).status_code == 204
+        assert not client.cookies
 
 
 class TestCsrf:
