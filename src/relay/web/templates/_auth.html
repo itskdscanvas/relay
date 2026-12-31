@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field %}
+
+{% set failed = form_error or errors %}
+
+{% block title %}{% if failed %}Error: {% endif %}{{ self.heading() }}{% endblock %}
+
+{% block body %}
+<header class="topbar">
+  {% include "_wordmark.html" %}
+  <p class="topbar-prompt">{% block switch %}{% endblock %}</p>
+</header>
+<main class="stage">
+  <div class="frame">
+    <span class="mark mark-tl" aria-hidden="true"></span>
+    <span class="mark mark-tr" aria-hidden="true"></span>
+    <span class="mark mark-bl" aria-hidden="true"></span>
+    <span class="mark mark-br" aria-hidden="true"></span>
+    <div class="card">
+      <h1>{% block heading %}{% endblock %}</h1>
+      <p class="card-intro">{% block intro %}{% endblock %}</p>
+      {% if form_error %}<p class="form-error" role="alert">{{ form_error }}</p>{% endif %}
+      {# novalidate: our own messages replace the browser's, with or without JavaScript. #}
+      <form class="form" method="post" action="{{ request.url.path }}" novalidate data-busy="{% block busy %}{% endblock %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        {% block fields %}{% endblock %}
+        <button class="button button-primary" type="submit">{% block submit %}{% endblock %}</button>
+      </form>
+    </div>
+  </div>
+</main>
+{% endblock %}

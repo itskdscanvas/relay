@@ -1,0 +1,11 @@
+{% extends "_auth.html" %}
+{% block heading %}Create your account{% endblock %}
+{% block intro %}All you need is an email address and a password.{% endblock %}
+{% block switch %}<span class="topbar-question">Already have an account? </span><a href="/login{{ next_query }}">Sign in</a>{% endblock %}
+{% block busy %}Creating account…{% endblock %}
+{% block submit %}Create account{% endblock %}
+{% block fields %}
+  {{ field("email", "Email", "email", "username", errors, value=email, autofocus=not failed or "email" in errors) }}
+  {{ field("password", "Password", "password", "new-password", errors, hint="At least %d characters." % min_password_length, autofocus=failed and "email" not in errors and "password_confirmation" not in errors) }}
+  {{ field("password_confirmation", "Confirm password", "password", "new-password", errors, autofocus="password_confirmation" in errors and "email" not in errors) }}
+{% endblock %}

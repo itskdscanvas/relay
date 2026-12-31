@@ -1,0 +1,10 @@
+{% extends "_auth.html" %}
+{% block heading %}Sign in{% endblock %}
+{% block intro %}Welcome back. Enter your details to continue.{% endblock %}
+{% block switch %}<span class="topbar-question">New here? </span><a href="/register{{ next_query }}">Create an account</a>{% endblock %}
+{% block busy %}Signing in…{% endblock %}
+{% block submit %}Sign in{% endblock %}
+{% block fields %}
+  {{ field("email", "Email", "email", "username", errors, value=email, autofocus=not failed or "email" in errors) }}
+  {{ field("password", "Password", "password", "current-password", errors, autofocus=failed and "email" not in errors) }}
+{% endblock %}
