@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block body %}
+<header class="topbar">{% include "_wordmark.html" %}</header>
+<main class="stage">
+  <div class="frame">
+    <div class="card">
+      <h1>{{ heading }}</h1>
+      <p class="card-intro">{{ message }}</p>
+      <p class="card-intro field-hint">Request ID: {{ request_id }}</p>
+      <p class="card-intro"><a href="/">Go to the start page</a></p>
+    </div>
+  </div>
+</main>
+{% endblock %}

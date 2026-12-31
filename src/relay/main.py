@@ -19,6 +19,8 @@ from relay.core.ratelimit import RateLimiter
 from relay.core.redis import create_redis
 from relay.core.security import PasswordHasher
 from relay.modules.identity.api import router as identity_router
+from relay.web.routes import render_error, static_files
+from relay.web.routes import router as web_router
 
 DOCS_PATH = "/api/docs"
 
@@ -54,9 +56,11 @@ def create_app(
     app.state.limiter = RateLimiter(redis)
     app.state.passwords = passwords or PasswordHasher()
 
-    install_error_handlers(app)
+    install_error_handlers(app, render_error)
     app.include_router(health.router)
     app.include_router(identity_router)
+    app.include_router(web_router)
+    app.mount("/static", static_files, name="static")
 
     # The last one added runs first.
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)

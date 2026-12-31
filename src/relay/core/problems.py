@@ -76,11 +76,19 @@ def _location(parts: Sequence[object]) -> str:
     return ".".join(str(part) for part in (parts[1:] if len(parts) > 1 else parts))
 
 
+def _wants_page(request: Request) -> bool:
+    """Browsers get a page outside the API. Everything else gets problem details."""
+    accepts_html = "text/html" in request.headers.get("accept", "")
+    return accepts_html and not request.url.path.startswith(API_PREFIX)
+
+
 def install_error_handlers(app: FastAPI, render_page: PageRenderer | None = None) -> None:
     """Register the handlers. `render_page` draws errors for browser pages outside the API."""
 
     async def on_app_error(request: Request, error: Exception) -> Response:
         assert isinstance(error, AppError)  # noqa: S101
+        if render_page is not None and _wants_page(request):
+            return await render_page(request, error.status)
         return problem_response(
             request,
             status=error.status,
@@ -92,6 +100,8 @@ def install_error_handlers(app: FastAPI, render_page: PageRenderer | None = None
 
     async def on_invalid_request(request: Request, error: Exception) -> Response:
         assert isinstance(error, RequestValidationError)  # noqa: S101
+        if render_page is not None and _wants_page(request):
+            return await render_page(request, 422)
         # Only the location and message are used. The rejected input may be a password.
         errors = [FieldError(_location(e["loc"]), e["msg"]) for e in error.errors()]
         return problem_response(
@@ -104,7 +114,7 @@ def install_error_handlers(app: FastAPI, render_page: PageRenderer | None = None
 
     async def on_http_exception(request: Request, error: Exception) -> Response:
         assert isinstance(error, HTTPException)  # noqa: S101
-        if render_page is not None and not request.url.path.startswith(API_PREFIX):
+        if render_page is not None and _wants_page(request):
             return await render_page(request, error.status_code)
         phrase = HTTPStatus(error.status_code).phrase
         return problem_response(
@@ -116,7 +126,7 @@ def install_error_handlers(app: FastAPI, render_page: PageRenderer | None = None
         )
 
     async def on_unexpected_error(request: Request, _error: Exception) -> Response:
-        if render_page is not None and not request.url.path.startswith(API_PREFIX):
+        if render_page is not None and _wants_page(request):
             return await render_page(request, 500)
         return problem_response(
             request,

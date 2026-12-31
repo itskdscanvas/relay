@@ -68,7 +68,9 @@ class RateLimited(AppError):
     code = "rate-limited"
 
     def __init__(self, retry_after: int) -> None:
-        super().__init__("Too many attempts. Try again later.")
+        minutes = -(-retry_after // 60)
+        wait = f"{minutes} minutes" if minutes > 1 else "a minute"
+        super().__init__(f"Too many attempts. Try again in {wait}.")
         self.retry_after = retry_after
 
     @property
