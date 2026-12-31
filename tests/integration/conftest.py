@@ -10,7 +10,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import make_url, text
+from sqlalchemy import make_url
 
 from relay.core.db import Base, Database
 from tests.conftest import BASE_URL, DATABASE_URL
@@ -47,11 +47,11 @@ def migrated_database() -> None:
 @pytest.fixture(autouse=True)
 async def clean_state(app: FastAPI) -> None:
     database: Database = app.state.database
-    tables = ", ".join(f'"{table}"' for table in Base.metadata.tables)
-    if tables:
-        async with database.session() as session:
-            await session.execute(text(f"TRUNCATE {tables} CASCADE"))
-            await session.commit()
+    async with database.session() as session:
+        # Children first. DELETE is much faster than TRUNCATE on tables with a few rows.
+        for table in reversed(Base.metadata.sorted_tables):
+            await session.execute(table.delete())
+        await session.commit()
     await app.state.redis.flushdb()
 
 
