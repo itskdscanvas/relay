@@ -19,6 +19,7 @@ from relay.core.ratelimit import RateLimiter
 from relay.core.redis import create_redis
 from relay.core.security import PasswordHasher
 from relay.modules.identity.api import router as identity_router
+from relay.modules.telemetry.api import router as telemetry_router
 from relay.web.routes import render_error, static_files
 from relay.web.routes import router as web_router
 
@@ -61,6 +62,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(metrics.router)
     app.include_router(identity_router)
+    app.include_router(telemetry_router)
     app.include_router(web_router)
     app.mount("/static", static_files, name="static")
 
