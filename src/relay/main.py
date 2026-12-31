@@ -15,7 +15,9 @@ from relay.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from relay.core.problems import install_error_handlers
+from relay.core.ratelimit import RateLimiter
 from relay.core.redis import create_redis
+from relay.core.security import PasswordHasher
 
 DOCS_PATH = "/api/docs"
 
@@ -46,6 +48,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.redis = redis
+    app.state.limiter = RateLimiter(redis)
+    app.state.passwords = PasswordHasher()
 
     install_error_handlers(app)
     app.include_router(health.router)
