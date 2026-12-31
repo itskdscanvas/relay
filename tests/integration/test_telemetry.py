@@ -142,6 +142,9 @@ class TestIngest:
         )
         assert response.status_code == 422
 
+    async def test_unknown_fields_are_refused_even_with_broken_names(self, ada: Member) -> None:
+        assert (await send(ada, event(**{"\ud800": 1}))).status_code == 422
+
     async def test_properties_come_back_unchanged(self, ada: Member) -> None:
         properties = {"text": "żółć 🎉 \\u0000", "n": [1, 2.5, None, True], "deep": {"a": {"b": 1}}}
         await send(ada, event(properties=properties))

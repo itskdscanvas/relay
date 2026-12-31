@@ -73,7 +73,9 @@ def problem_response(
 
 def _location(parts: Sequence[object]) -> str:
     # Drop the leading "body" / "query" marker: callers care about their own field names.
-    return ".".join(str(part) for part in (parts[1:] if len(parts) > 1 else parts))
+    path = ".".join(str(part) for part in (parts[1:] if len(parts) > 1 else parts))
+    # A rejected field name comes from the caller and may not be encodable.
+    return path.encode(errors="replace").decode()
 
 
 def _wants_page(request: Request) -> bool:
