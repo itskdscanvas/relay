@@ -37,16 +37,19 @@ uv run --env-file .env alembic revision --autogenerate -m "describe the change"
 
 ## Try the API
 
+These need `jq` and `uuidgen`.
+
 ```sh
 API=http://localhost:8000/api/v1
+JAR=$(mktemp)
 
 # Register. The session goes into the cookie jar, the CSRF token into a variable.
-CSRF=$(curl -s -c jar -H 'Content-Type: application/json' $API/auth/register \
+CSRF=$(curl -s -c "$JAR" -H 'Content-Type: application/json' $API/auth/register \
   -d '{"email":"ada@example.com","password":"correct horse battery","password_confirmation":"correct horse battery"}' \
   | jq -r .csrf_token)
 
 # Create an ingest key. This is the only time it is shown.
-KEY=$(curl -s -b jar -H "X-CSRF-Token: $CSRF" -H 'Content-Type: application/json' \
+KEY=$(curl -s -b "$JAR" -H "X-CSRF-Token: $CSRF" -H 'Content-Type: application/json' \
   $API/telemetry/keys -d '{"name":"demo"}' | jq -r .key)
 
 # Send an event with the key. Sending it again counts as a duplicate.
@@ -58,9 +61,9 @@ curl -s -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' $API
 }'
 
 # Read it back, then sign out.
-curl -s -b jar "$API/telemetry/events?limit=10"
-curl -s -b jar "$API/telemetry/summary?bucket=hour"
-curl -s -b jar -X POST -H "X-CSRF-Token: $CSRF" $API/auth/logout
+curl -s -b "$JAR" "$API/telemetry/events?limit=10"
+curl -s -b "$JAR" "$API/telemetry/summary?bucket=hour"
+curl -s -b "$JAR" -X POST -H "X-CSRF-Token: $CSRF" $API/auth/logout
 ```
 
 If you signed in earlier, `GET /auth/me` returns the CSRF token again.
