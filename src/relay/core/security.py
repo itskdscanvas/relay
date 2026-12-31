@@ -28,10 +28,10 @@ def matches(expected: str, given: str) -> bool:
 
 
 class PasswordHasher:
-    """Argon2id with the library's recommended costs, kept off the event loop."""
+    """Argon2id, kept off the event loop. Costs default to the library's recommendation."""
 
-    def __init__(self) -> None:
-        self._argon2 = Argon2()
+    def __init__(self, argon2: Argon2 | None = None) -> None:
+        self._argon2 = argon2 or Argon2()
         self._slots = asyncio.Semaphore(MAX_CONCURRENT_HASHES)
         self._dummy_hash = self._argon2.hash(new_token())
 

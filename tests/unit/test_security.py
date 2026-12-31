@@ -4,7 +4,7 @@ from relay.core.security import PasswordHasher, matches, sign
 async def test_passwords_use_argon2id_and_verify() -> None:
     hasher = PasswordHasher()
     hashed = await hasher.hash("correct horse battery")
-    assert hashed.startswith("$argon2id$")
+    assert hashed.startswith("$argon2id$v=19$m=65536,t=3,p=4$")
     assert await hasher.verify(hashed, "correct horse battery")
     assert not await hasher.verify(hashed, "wrong horse battery")
     assert not await hasher.verify(None, "correct horse battery")

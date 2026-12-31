@@ -18,11 +18,14 @@ from relay.core.problems import install_error_handlers
 from relay.core.ratelimit import RateLimiter
 from relay.core.redis import create_redis
 from relay.core.security import PasswordHasher
+from relay.modules.identity.api import router as identity_router
 
 DOCS_PATH = "/api/docs"
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, *, passwords: PasswordHasher | None = None
+) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, include_exception_messages=not settings.is_production)
 
@@ -49,10 +52,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = database
     app.state.redis = redis
     app.state.limiter = RateLimiter(redis)
-    app.state.passwords = PasswordHasher()
+    app.state.passwords = passwords or PasswordHasher()
 
     install_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(identity_router)
 
     # The last one added runs first.
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
