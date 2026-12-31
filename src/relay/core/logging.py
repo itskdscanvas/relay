@@ -112,6 +112,9 @@ def configure_logging(level: str, *, include_exception_messages: bool) -> None:
     root.handlers = [handler]
     root.setLevel(level)
 
+    # At debug level SQLAlchemy logs the rows it reads, which hold event properties and hashes.
+    logging.getLogger("sqlalchemy").setLevel(logging.WARNING)
+
     # Uvicorn's access log prints raw URLs. The request middleware logs route templates instead.
     logging.getLogger("uvicorn.access").disabled = True
     logging.getLogger("uvicorn.access").propagate = False
