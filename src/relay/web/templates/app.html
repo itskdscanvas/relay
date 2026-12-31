@@ -13,6 +13,10 @@
     <div class="card">
       <h1>Overview</h1>
       <p class="card-intro">Signed in as {{ email }}</p>
+      <dl class="stat">
+        <dt>Events, last 24 hours</dt>
+        <dd>{{ "{:,}".format(event_count) }}</dd>
+      </dl>
     </div>
   </div>
 </main>

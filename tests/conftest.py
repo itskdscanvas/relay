@@ -12,10 +12,14 @@ from relay.core.security import PasswordHasher
 from relay.main import create_app
 
 BASE_URL = "http://relay.example"
-DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL", "postgresql+asyncpg://relay:relay@localhost:5432/relay_test"
+# Tests run in parallel, so each worker (gw0, gw1, ...) gets its own database and Redis index.
+WORKER = os.environ.get("PYTEST_XDIST_WORKER", "gw0")
+SERVER_URL = os.environ.get(
+    "TEST_DATABASE_SERVER", "postgresql+asyncpg://relay:relay@localhost:5432"
 )
-REDIS_URL = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/15")
+DATABASE_URL = f"{SERVER_URL}/relay_{WORKER}_test"
+REDIS_SERVER = os.environ.get("TEST_REDIS_SERVER", "redis://localhost:6379")
+REDIS_URL = f"{REDIS_SERVER}/{15 - int(WORKER.removeprefix('gw'))}"
 
 # Real costs would take up most of the test run. test_security.py pins the real ones.
 CHEAP_COSTS = Argon2(time_cost=1, memory_cost=8, parallelism=1)

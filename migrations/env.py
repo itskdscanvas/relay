@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from relay.core.config import get_settings
 from relay.core.db import Base
 from relay.modules.identity import models as identity_models  # noqa: F401
+from relay.modules.telemetry import models as telemetry_models  # noqa: F401
 
 
 def database_url() -> str:

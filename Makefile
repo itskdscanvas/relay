@@ -41,4 +41,4 @@ imports:
 	uv run lint-imports
 
 test: services ## Run all tests against real Postgres and Redis
-	uv run pytest
+	uv run pytest -n 4

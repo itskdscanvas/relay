@@ -7,6 +7,7 @@ from fastapi import Request, Response
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from relay.core.metrics import Metrics
 from relay.core.problems import problem_response
 
 log = structlog.stdlib.get_logger(__name__)
@@ -33,19 +34,24 @@ type ErrorHandler = Callable[[Request, Exception], Awaitable[Response]]
 def route_template(scope: Scope) -> str:
     """The route pattern, such as /keys/{key_id}. Raw URLs never reach logs or metrics."""
     route = scope.get("route")
+    if route is None and "endpoint" in scope:
+        return str(scope["root_path"])  # a mounted app, such as /static
     template = getattr(route, "path_format", None) or getattr(route, "path", None)
     return template if isinstance(template, str) and template else UNMATCHED_ROUTE
 
 
 class RequestContextMiddleware:
-    """Gives each request an ID, logs its outcome and handles unexpected errors.
+    """Gives each request an ID, records its outcome and handles unexpected errors.
 
     Unexpected errors are handled here rather than by Starlette's outermost handler, so that
     their responses carry the request ID too.
     """
 
-    def __init__(self, app: ASGIApp, on_unexpected_error: ErrorHandler) -> None:
+    def __init__(
+        self, app: ASGIApp, *, on_unexpected_error: ErrorHandler, metrics: Metrics
+    ) -> None:
         self._app = app
+        self._metrics = metrics
         self._on_unexpected_error = on_unexpected_error
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -76,12 +82,15 @@ class RequestContextMiddleware:
             response = await self._on_unexpected_error(Request(scope), error)
             await response(scope, receive, send_with_id)
         finally:
+            seconds = time.perf_counter() - started
+            method, route = scope["method"], route_template(scope)
+            self._metrics.observe(method=method, route=route, status=status, seconds=seconds)
             log.info(
                 "request",
-                method=scope["method"],
-                route=route_template(scope),
+                method=method,
+                route=route,
                 status=status,
-                duration_ms=round((time.perf_counter() - started) * 1000, 1),
+                duration_ms=round(seconds * 1000, 1),
             )
             structlog.contextvars.clear_contextvars()
 
