@@ -18,16 +18,21 @@ Open <http://localhost:8000> and create an account. The API docs are at <http://
 
 `make down` stops everything and keeps the data.
 
+## Guides
+
+- [User guide](docs/user-guide.md): accounts, the pages, sending and reading events
+- [Admin guide](docs/admin-guide.md): accounts, backups, logs and running it in production
+
 ## Develop
 
 You also need [uv](https://docs.astral.sh/uv/), which installs the right Python by itself.
 
 ```sh
-make setup      # install dependencies
-make check      # formatting, lint, types, import boundaries and tests
+make setup
+make check
 ```
 
-`make check` starts Postgres and Redis in Docker and tests against them. To run the app on the host instead of in Docker, use `make services migrate run`. Run `make` to see every command.
+`make setup` installs the dependencies. `make check` runs formatting, lint, types, import boundaries and tests. It starts Postgres and Redis in Docker and tests against them. To run the app on the host instead of in Docker, use `make services migrate run`. Run `make` to see every command.
 
 To create a migration after changing a model:
 
@@ -37,7 +42,7 @@ uv run --env-file .env alembic revision --autogenerate -m "describe the change"
 
 ## Try the API
 
-These need `jq` and `uuidgen`.
+These need `jq` and `uuidgen`. In zsh, run `setopt interactivecomments` first, so that it accepts the comments.
 
 ```sh
 API=http://localhost:8000/api/v1
