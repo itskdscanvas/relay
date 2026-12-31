@@ -1,0 +1,59 @@
+"""App factory and wiring. Business rules live in the modules."""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from relay.core import health
+from relay.core.config import Settings, get_settings
+from relay.core.db import Database
+from relay.core.logging import configure_logging
+from relay.core.middleware import (
+    BodyLimitMiddleware,
+    RequestContextMiddleware,
+    SecurityHeadersMiddleware,
+)
+from relay.core.problems import install_error_handlers
+from relay.core.redis import create_redis
+
+DOCS_PATH = "/api/docs"
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level, include_exception_messages=not settings.is_production)
+
+    database = Database(
+        settings.database_url.get_secret_value(), pool_size=settings.database_pool_size
+    )
+    redis = create_redis(settings.redis_url.get_secret_value())
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        yield
+        await redis.aclose()
+        await database.close()
+
+    docs_path = None if settings.is_production else DOCS_PATH
+    app = FastAPI(
+        title=settings.app_name,
+        docs_url=docs_path,
+        redoc_url=None,
+        openapi_url=None if settings.is_production else "/api/openapi.json",
+        lifespan=lifespan,
+    )
+    app.state.settings = settings
+    app.state.database = database
+    app.state.redis = redis
+
+    install_error_handlers(app)
+    app.include_router(health.router)
+
+    # The last one added runs first.
+    app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
+    app.add_middleware(
+        SecurityHeadersMiddleware, https_only=settings.is_production, docs_path=docs_path
+    )
+    app.add_middleware(RequestContextMiddleware, on_unexpected_error=app.state.on_unexpected_error)
+    return app
