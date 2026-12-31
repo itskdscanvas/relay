@@ -1,10 +1,16 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup down services migrate format check format-check lint types imports test
+.PHONY: help setup up down services migrate run format check format-check lint types imports test
 
 help: ## List the available commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
-setdown: ## Stop everything and keep the data
+setup: ## Install Python and all dependencies
+	uv sync --locked
+
+up: ## Build and start everything in Docker, then wait until it is healthy
+	docker compose up --build --detach --wait
+
+down: ## Stop everything and keep the data
 	docker compose down
 
 services: ## Start only Postgres and Redis
@@ -12,6 +18,9 @@ services: ## Start only Postgres and Redis
 
 migrate: ## Apply migrations to the database in .env
 	uv run --env-file .env alembic upgrade head
+
+run: ## Run the app on the host, using the settings in .env
+	uv run --env-file .env python -m relay
 
 format: ## Fix formatting and simple lint errors
 	uv run ruff format .
