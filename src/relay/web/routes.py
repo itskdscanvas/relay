@@ -10,6 +10,7 @@ from relay.core.errors import AppError
 from relay.core.http import local_path
 from relay.core.problems import request_id
 from relay.modules.identity import public as identity
+from relay.modules.telemetry import public as telemetry
 from relay.web.forms import FormGuard, read_form
 
 HERE = Path(__file__).parent
@@ -166,8 +167,14 @@ async def logout(
 
 
 @router.get(HOME)
-async def home(request: Request, session: identity.OptionalSession) -> Response:
+async def home(
+    request: Request, session: identity.OptionalSession, events: telemetry.Telemetry
+) -> Response:
     if session is None:
         return _see_other("/login")
-    context = {"email": session.user.email, "csrf_token": session.csrf_token}
+    context = {
+        "email": session.user.email,
+        "csrf_token": session.csrf_token,
+        "event_count": await events.count_last_day(session.user.id),
+    }
     return templates.TemplateResponse(request, "app.html", context)
