@@ -6,6 +6,7 @@ x-app: &app
   env_file: [{ path: .env, required: false }]
   environment: &app-environment
     HOST: 0.0.0.0
+    PORT: 8000
     DATABASE_URL: postgresql+asyncpg://relay:relay@postgres:5432/relay
     REDIS_URL: redis://redis:6379/0
 
